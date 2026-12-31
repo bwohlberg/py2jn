@@ -1,124 +1,85 @@
-"""Read a Python file into string in IPython notebook form."""
+"""Split a Python script into markdown and code sections."""
 
-from __future__ import absolute_import, division, print_function
-
-import sys
+import io
+import re
 import tokenize
-from io import BytesIO, StringIO
-
-if sys.version_info[0] == 2:
-    # Python 2.x
-    from collections import namedtuple
-    TokenInfo = namedtuple('TokenInfo', 'type string start end line')
-
-    def _generate_tokens(readline):
-        return map(lambda x: TokenInfo(*x), tokenize.generate_tokens(readline))
-
-else:
-    # Python 3.x
-    TokenInfo = tokenize.TokenInfo
-    _generate_tokens = tokenize.tokenize
 
 
+# Triple quoted string literal, optionally with a raw or unicode prefix
+_MARKDOWN_RE = re.compile(r'[rRuU]?(\'\'\'|""")(.*)\1', re.DOTALL)
 
-def py_string_to_ipy_string(str):
+# Encoding declaration (see PEP 263)
+_ENCODING_RE = re.compile(r'[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+')
+
+# Tokens that do not form part of a statement
+_NON_STATEMENT = frozenset((tokenize.COMMENT, tokenize.NL, tokenize.INDENT,
+                            tokenize.DEDENT))
+
+
+def split_script(script):
     """
-    Read a string containing a regular Python script with special
-    formatting, and perform preprocessing on it.  The result is a
-    string that conforms to the IPython notebook version 3 Python
-    script format.
-    """
+    Split a string containing a Python script into markdown and code
+    sections. Each module-level statement consisting only of a triple
+    quoted string literal is a markdown section, and everything between
+    these is a code section. The text of both is copied from the script
+    without interpreting any escape sequences.
 
-    return read_python(BytesIO(str.encode()))
-
-
-def py_file_to_ipy_string(filename):
-    """
-    Read a regular Python file with special formatting, and perform
-    preprocessing on it.  The result is a string that conforms to the
-    IPython notebook version 3 Python script format.
+    Returns a list of tuples of section type ('markdown' or 'code') and
+    section text. Empty sections are omitted.
     """
 
-    with open(filename, 'rb') as fin:
-        ipy = read_python(fin)
+    # Convert all line endings to '\n'
+    script = io.StringIO(script, newline=None).read()
+    lines = script.split('\n')
 
-    return ipy
+    # An encoding declaration is not meaningful in a notebook
+    for n in range(min(2, len(lines))):
+        if not lines[n].lstrip().startswith('#'):
+            break
+        if _ENCODING_RE.match(lines[n]):
+            lines[n] = ''
+            break
+
+    sections = []
+    codestart = 0
+    for token in _markdown_tokens(script):
+        # Line numbers in tokens start at 1
+        start, end = token.start[0] - 1, token.end[0]
+        sections.append(('code', _strip_blank_lines(lines[codestart:start])))
+        text = _MARKDOWN_RE.fullmatch(token.string).group(2)
+        sections.append(('markdown', text.strip()))
+        codestart = end
+    sections.append(('code', _strip_blank_lines(lines[codestart:])))
+
+    return [(kind, text) for kind, text in sections if text]
 
 
-def read_python(fin):
+def _markdown_tokens(script):
     """
-    Read a regular Python file with special formatting, and perform
-    preprocessing on it.  The result is a string that conforms to the
-    IPython notebook version 3 Python script format.
+    Generate the token of each string literal that represents a markdown
+    section.
     """
 
-    token_gen = _generate_tokens(fin.readline)
-    cvt_docstr_gen = convert_toplevel_docstring(token_gen)
-    nl_gen = fix_newlines(cvt_docstr_gen)
-    out = list(nl_gen)
-    formatted = tokenize.untokenize(out).decode('utf-8')
-
-    return fix_empty_lines(formatted)
-
-
-# ======================================================================
-#                                   Helpers
-# ======================================================================
-
-def convert_toplevel_docstring(tokens):
-    for token in tokens:
-        # For each string
-        if token.type == tokenize.STRING:
-            text = token.string
-            # Must be a docstring
-            if text.startswith('"""') or text.startswith("'''"):
-                startline, startcol = token.start
-                # Starting column MUST be 0
-                if startcol == 0:
-                    endline, endcol = token.end
-                    lines = ['# ' + line
-                             for line in text.strip('"\' \n').split('\n')]
-                    text = '\n'.join(lines)
-                    fmt = '# <markdowncell>\n{0}\n# <codecell>'.format(text)
-                    yield TokenInfo(type=tokenize.COMMENT,
-                                    start=(startline, startcol),
-                                    end=(endline, endcol),
-                                    string=fmt,
-                                    line='#')
-                    # To next token
-                    continue
-        # Return untouched
-        yield token
+    # Tokens, other than comments, in the current statement
+    statement = []
+    for token in tokenize.generate_tokens(io.StringIO(script).readline):
+        if token.type == tokenize.NEWLINE:
+            if len(statement) == 1:
+                first = statement[0]
+                if first.type == tokenize.STRING and first.start[1] == 0 \
+                   and _MARKDOWN_RE.fullmatch(first.string):
+                    yield first
+            statement = []
+        elif token.type not in _NON_STATEMENT:
+            statement.append(token)
 
 
-def fix_newlines(tokens):
-    first = True
-    curline = 1
-    for token in tokens:
-        if first:
-            first = False
-            curline = token.end[0] + 1
-        else:
-            # Fill NEWLINE token in between
-            while curline < token.start[0]:
-                yield TokenInfo(type=tokenize.NEWLINE,
-                                string='\n',
-                                start=(curline, 0),
-                                end=(curline, 0),
-                                line='\n', )
-                curline += 1
+def _strip_blank_lines(lines):
+    """Join lines after removing leading and trailing blank lines."""
 
-            curline = token.end[0] + 1
-        yield token
-
-
-def fix_empty_lines(text):
-    def gen():
-        for line in text.splitlines():
-            if not line.strip():
-                # Empty line
-                yield ''
-            else:
-                yield line
-
-    return '\n'.join(gen())
+    start, end = 0, len(lines)
+    while start < end and not lines[start].strip():
+        start += 1
+    while end > start and not lines[end - 1].strip():
+        end -= 1
+    return '\n'.join(lines[start:end])

@@ -1,8 +1,4 @@
-include MANIFEST.in
-include setup.py
-include README.md
-include LICENSE
+include CHANGES.md
 include requirements.txt
 
-recursive-include py2jn *.py
 recursive-include tests *.py *.ipynb

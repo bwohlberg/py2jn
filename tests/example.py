@@ -7,7 +7,7 @@ Demonstrate:
 * this is a list
 """
 
-from __future__ import absolute_import, print_function, division
+greeting = 'hello'
 
 """
 ## Hello
@@ -21,7 +21,7 @@ def hello():
     """
     This is a docstring
     """
-    print("hello")
+    print(greeting)
 
 
 """
@@ -40,7 +40,7 @@ def main():
 if __name__ == '__main__':
     def what():
         main()
-    print(what())
+    what()
 
 
 """
