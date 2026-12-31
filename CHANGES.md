@@ -1,6 +1,6 @@
 # Release Notes
 
-## Version 0.0.3 (not yet released)
+## Version 0.0.3 (2026-12-31)
 
 - Python 3.11 or greater is now required
 - Code is now copied unchanged from the script. Previously, some code was lost
