@@ -1,5 +1,10 @@
 # Release Notes
 
+## Version 0.0.4 (not yet released)
+
+- No changes yet
+
+
 ## Version 0.0.3 (2026-12-31)
 
 - Python 3.11 or greater is now required
