@@ -41,5 +41,6 @@ jobs:
           files: coverage.xml
           disable_search: true
           fail_ci_if_error: true
-          # Pull requests from forks cannot use OIDC: upload without a token
-          use_oidc: ${{ github.event.pull_request.head.repo.fork != true }}
+          # Pull requests from other repositories cannot use OIDC: upload
+          # without a token
+          use_oidc: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
