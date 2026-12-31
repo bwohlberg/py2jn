@@ -1,4 +1,4 @@
-from __future__ import absolute_import
+"""Convert Python scripts into Jupyter notebooks."""
 
 __version__ = '0.0.3b1'
 

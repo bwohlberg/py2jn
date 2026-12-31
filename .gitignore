@@ -5,3 +5,5 @@ dist
 *.egg-info
 .cache
 .*~
+.coverage
+coverage.xml

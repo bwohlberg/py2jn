@@ -1,6 +1,12 @@
 # py2jn
 
+[![PyPi Release](https://badge.fury.io/py/py2jn.svg)](https://badge.fury.io/py/py2jn)
+[![Supported Python Versions](https://img.shields.io/badge/python-3.11+-green.svg)](https://github.com/bwohlberg/py2jn)
+[![Test Coverage](https://codecov.io/gh/bwohlberg/py2jn/graph/badge.svg)](https://codecov.io/gh/bwohlberg/py2jn)
+
 py2jn is a utility for converting Python scripts into Jupyter Notebooks.  Module-level multiline (triple quote) string literals are converted into markdown cells, and sections of code separated by such strings are converted into distinct code cells.
+
+Only strings that form a complete statement are converted, and the text is used exactly as it appears in the script, without interpreting any escape sequences. Raw strings (`r"""`) are also converted, but f-strings are not.
 
 
 ## Related Packages
@@ -18,26 +24,20 @@ goals:
 
 ## Requirements
 
-The only requirement is [nbformat](https://github.com/jupyter/nbformat).  Under Ubuntu Linux 18.04, this requirement can be installed by the command
-```bash
-  sudo apt-get install python-nbformat
-```
-or
-```bash
-  sudo apt-get install python3-nbformat
-```
-for Python 2 or 3 respectively. It can also be installed via `pip`, e.g.
-```bash
-  sudo -H pip install nbformat
-```
+The requirements are Python 3.11 or greater and [nbformat](https://github.com/jupyter/nbformat).
 
 
 ## Installation
 
-From the package root directory do
+To install the most recent release do
 ```bash
-  python setup.py install
+  pip install py2jn
 ```
+To install from source, do the following in the package root directory
+```bash
+  pip install .
+```
+
 
 ## Usage
 

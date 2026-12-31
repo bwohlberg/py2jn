@@ -1,1 +1,1 @@
-nbformat
+nbformat>=5.1.3
